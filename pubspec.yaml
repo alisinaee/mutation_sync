@@ -1,0 +1,28 @@
+name: offline_mutation_queue
+description: Durable pure-Dart offline mutation queue with priority FIFO ordering, idempotency deduplication, exponential backoff, conflict resolution, and optimistic rollback.
+version: 0.1.0
+homepage: https://github.com/alisinaee/offline_mutation_queue
+repository: https://github.com/alisinaee/offline_mutation_queue
+issue_tracker: https://github.com/alisinaee/offline_mutation_queue/issues
+
+topics:
+  - offline
+  - sync
+  - queue
+  - mutations
+  - http
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
