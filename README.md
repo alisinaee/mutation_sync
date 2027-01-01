@@ -1,4 +1,4 @@
-# offline_mutation_queue
+# mutation_sync
 
 Durable pure-Dart offline mutation queue for local-first apps and resilient API syncing. Zero Flutter dependencies and fully WebAssembly (WASM) compatible across Android, iOS, Linux, macOS, Web, and Windows.
 
@@ -18,13 +18,13 @@ Durable pure-Dart offline mutation queue for local-first apps and resilient API 
 
 ```yaml
 dependencies:
-  offline_mutation_queue: ^0.1.0
+  mutation_sync: ^0.1.0
 ```
 
 ## Quick Start
 
 ```dart
-import 'package:offline_mutation_queue/offline_mutation_queue.dart';
+import 'package:mutation_sync/mutation_sync.dart';
 
 Future<void> main() async {
   final storage = InMemoryMutationStorage();

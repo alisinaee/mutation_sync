@@ -1,6 +1,6 @@
 ## 0.1.0
 
-- Initial pure-Dart, WASM-ready release of `offline_mutation_queue`.
+- Initial pure-Dart, WASM-ready release of `mutation_sync`.
 - Added `MutationQueue` with durable priority + FIFO ordering, idempotency-key deduplication, single-flight flushing, and restart reload via `MutationStorage`.
 - Added `MutationEntry`, `MutationStatus`, and `MutationPriority` with JSON serialization (`toJson` / `fromJson`).
 - Added `RetryPolicy` with exponential backoff, max delay cap, and deterministic seeded jitter.

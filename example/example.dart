@@ -1,4 +1,4 @@
-import 'package:offline_mutation_queue/offline_mutation_queue.dart';
+import 'package:mutation_sync/mutation_sync.dart';
 
 Future<void> main() async {
   // Shared storage simulates local disk/database persistence across restarts.
