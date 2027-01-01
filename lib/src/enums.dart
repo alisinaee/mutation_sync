@@ -19,7 +19,8 @@ enum MutationStatus {
 /// Execution priority assigned to a queued mutation.
 ///
 /// Higher-priority entries are dispatched before lower-priority entries while
-/// preserving FIFO order within the same priority level.
+/// keeping the order of adding within one level. Priority never changes the order
+/// of entries that share an `orderingKey`.
 enum MutationPriority {
   /// Background or deferrable work.
   low,

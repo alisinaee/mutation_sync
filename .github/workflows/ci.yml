@@ -4,17 +4,44 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  verify:
+  checks:
+    name: Analyze and test (stable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart format --set-exit-if-changed .
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - run: dart test -p chrome
+      - run: dart test -p chrome -c dart2wasm
+      - run: dart run example/example.dart
+      - name: Publish dry run
+        run: dart pub publish --dry-run
+      - name: pub.dev score
+        run: |
+          dart pub global activate pana
+          dart pub global run pana --no-warning --exit-code-threshold 0 .
+
+  lowest:
+    name: Lowest supported Dart
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: 3.6.0
       - run: dart pub get
-      - run: dart format --output=none --set-exit-if-changed lib/ test/ example/
-      - run: dart analyze --fatal-infos
+      - run: dart analyze --no-fatal-warnings lib
       - run: dart test

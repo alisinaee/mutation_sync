@@ -1,16 +1,17 @@
 name: mutation_sync
-description: Durable pure-Dart offline mutation queue for sync with priority FIFO ordering, idempotency deduplication, exponential backoff, conflict resolution, and optimistic rollback.
+description: >-
+  Offline mutation queue for Dart and Flutter. Stores writes, sends them in order, retries with
+  backoff, handles conflicts and rolls back optimistic updates.
 version: 0.1.0
-homepage: https://github.com/alisinaee/mutation_sync
 repository: https://github.com/alisinaee/mutation_sync
 issue_tracker: https://github.com/alisinaee/mutation_sync/issues
-
+documentation: https://github.com/alisinaee/mutation_sync/tree/main/doc
 topics:
   - offline
   - sync
   - queue
-  - mutations
-  - http
+  - persistence
+  - retry
 
 platforms:
   android:
@@ -21,8 +22,8 @@ platforms:
   windows:
 
 environment:
-  sdk: '>=3.5.0 <4.0.0'
+  sdk: ^3.6.0
 
 dev_dependencies:
-  lints: ^5.0.0
+  lints: '>=5.0.0 <7.0.0'
   test: ^1.25.0

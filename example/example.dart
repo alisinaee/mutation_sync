@@ -56,12 +56,14 @@ Future<void> main() async {
     type: 'todo.create',
     payload: const {'id': 't-1', 'title': 'Write documentation'},
     idempotencyKey: 'create-t-1',
+    orderingKey: 'todo:t-1',
     priority: MutationPriority.high,
   );
   final duplicate = await queue.enqueue(
     type: 'todo.create',
     payload: const {'id': 't-1', 'title': 'Write documentation'},
     idempotencyKey: 'create-t-1',
+    orderingKey: 'todo:t-1',
     priority: MutationPriority.high,
   );
   print('Deduplicated: ${first.id == duplicate.id}');
@@ -71,6 +73,13 @@ Future<void> main() async {
     type: 'todo.create',
     payload: const {'id': 't-bad', 'title': 'Invalid', 'invalid': true},
     priority: MutationPriority.low,
+  );
+
+  // A rename of the same item waits until its create has been sent.
+  await queue.enqueue(
+    type: 'todo.rename',
+    payload: const {'id': 't-1', 'title': 'Write the docs'},
+    orderingKey: 'todo:t-1',
   );
 
   // 3. Flush while offline: t-1 backs off, t-bad dead-letters and rolls back.
@@ -87,9 +96,11 @@ Future<void> main() async {
 
   // Advance clock past backoff delay and come back online.
   now = now.add(const Duration(seconds: 10));
+  reloaded.pause(); // Still offline: nothing is sent, no attempts are used.
+  await reloaded.flush();
   online = true;
 
-  final onlineSummary = await reloaded.flush();
+  final onlineSummary = await reloaded.resume();
   print('Online flush: $onlineSummary');
   print('Final local todos: ${localTodos.keys.toList()}');
   print('Dead-letter count: ${reloaded.deadLetterEntries.length}');

@@ -1,9 +1,9 @@
-/// Durable pure-Dart offline mutation queue for resilient local-first syncing.
+/// A stored queue of writes for apps that work offline.
 ///
-/// Provides priority FIFO ordering, idempotency-key deduplication, exponential
-/// backoff retry with optional deterministic jitter, dead-letter handling,
-/// conflict resolution, optimistic apply and rollback callbacks, pluggable
-/// persistence, and a typed broadcast event stream.
+/// Add writes with `MutationQueue.enqueue` and send them with
+/// `MutationQueue.flush`. The queue keeps their order, retries with backoff,
+/// keeps dead letters, resolves conflicts, calls your optimistic apply and
+/// rollback code, and saves itself through your `MutationStorage`.
 library;
 
 export 'src/conflict.dart';
