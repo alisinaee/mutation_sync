@@ -5,8 +5,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('MutationQueue', () {
-    test('dispatches entries in priority order with stable FIFO tie-breaking',
-        () async {
+    test('dispatches entries in priority order with stable FIFO tie-breaking', () async {
       final storage = InMemoryMutationStorage();
       final executedOrder = <String>[];
       final fixedTime = DateTime.utc(2026, 6, 1, 10, 0, 0);
@@ -105,8 +104,7 @@ void main() {
       await queue.dispose();
     });
 
-    test('schedules exponential retries and dead-letters after maxAttempts',
-        () async {
+    test('schedules exponential retries and dead-letters after maxAttempts', () async {
       final storage = InMemoryMutationStorage();
       var now = DateTime.utc(2026, 6, 1, 12, 0, 0);
       final rolledBack = <String>[];
@@ -121,8 +119,7 @@ void main() {
           backoffMultiplier: 2,
         ),
         onRollback: (entry, _) => rolledBack.add(entry.id),
-        executor: (_) async =>
-            const MutationResult.retryableFailure('HTTP 503'),
+        executor: (_) async => const MutationResult.retryableFailure('HTTP 503'),
       );
 
       await queue.enqueue(id: 'm-1', type: 'sync.push');
@@ -162,8 +159,7 @@ void main() {
       await queue.dispose();
     });
 
-    test('honors retryAfter override and catches uncaught executor exceptions',
-        () async {
+    test('honors retryAfter override and catches uncaught executor exceptions', () async {
       final storage = InMemoryMutationStorage();
       final now = DateTime.utc(2026, 6, 1, 12, 0, 0);
       var callCount = 0;
@@ -198,8 +194,7 @@ void main() {
       await queue.dispose();
     });
 
-    test('optimistically applies and rolls back on permanent failure',
-        () async {
+    test('optimistically applies and rolls back on permanent failure', () async {
       final storage = InMemoryMutationStorage();
       final localState = <String, String>{};
       final events = <MutationEvent>[];
@@ -207,14 +202,12 @@ void main() {
       final queue = MutationQueue(
         storage: storage,
         onOptimisticApply: (entry) {
-          localState[entry.payload['id'] as String] =
-              entry.payload['title'] as String;
+          localState[entry.payload['id'] as String] = entry.payload['title'] as String;
         },
         onRollback: (entry, _) {
           localState.remove(entry.payload['id'] as String);
         },
-        executor: (_) async =>
-            const MutationResult.permanentFailure('HTTP 422'),
+        executor: (_) async => const MutationResult.permanentFailure('HTTP 422'),
       );
       final sub = queue.events.listen(events.add);
 
@@ -239,8 +232,7 @@ void main() {
       await queue.dispose();
     });
 
-    test('persists entries across instances and recovers inFlight entries',
-        () async {
+    test('persists entries across instances and recovers inFlight entries', () async {
       final storage = InMemoryMutationStorage();
       final baseTime = DateTime.utc(2026, 6, 1, 8, 0, 0);
 
@@ -362,8 +354,7 @@ void main() {
       await queue.dispose();
     });
 
-    test('retryFailed, remove, clear, retainCompleted, and dispose work',
-        () async {
+    test('retryFailed, remove, clear, retainCompleted, and dispose work', () async {
       final storage = InMemoryMutationStorage();
       var shouldFail = true;
 

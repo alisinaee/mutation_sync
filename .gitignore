@@ -1,7 +1,10 @@
 .dart_tool/
 .packages
-pubspec.lock
 build/
 coverage/
+/pubspec.lock
+/doc/api/
 *.iml
+.idea/
+.vscode/
 .DS_Store

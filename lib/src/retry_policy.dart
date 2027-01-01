@@ -63,9 +63,7 @@ final class RetryPolicy {
     var finalMicros = scaledMicros;
     if (jitterRatio > 0.0) {
       final rng = random ??
-          (jitterSeed != null
-              ? math.Random(_mixSeed(jitterSeed!, attempt))
-              : math.Random());
+          (jitterSeed != null ? math.Random(_mixSeed(jitterSeed!, attempt)) : math.Random());
       // Uniform value in [-jitterRatio, +jitterRatio].
       final offset = (rng.nextDouble() * 2.0 - 1.0) * jitterRatio;
       finalMicros = scaledMicros * (1.0 + offset);

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="530" viewBox="0 0 880 530" role="img" aria-label="Lifecycle of a queued write: enqueue stores it as pending, flush sends it as inFlight, then it is completed, or failed and waiting for a retry, or a dead letter. retryFailed returns a dead letter to pending. A write that was inFlight at a crash is sent again.">
+  <defs>
+    <marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#FB923C"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#34D399"/>
+    </marker>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#FBBF24"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#F87171"/>
+    </marker>
+    <marker id="s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#94A3B8"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:12px}
+      .state{fill:#F4F4F5;font-size:14px;font-weight:700;text-anchor:middle}
+      .note{fill:#A1A1AA;font-size:10.5px;text-anchor:middle}
+    </style>
+  </defs>
+
+  <rect width="880" height="530" rx="18" fill="#110F1A"/>
+  <rect x="0.75" y="0.75" width="878.5" height="528.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+  <text class="sans title" x="28" y="38">The life of one queued write</text>
+  <text class="sans sub" x="28" y="60">Every change of state is saved. Nothing is sent before it is stored.</text>
+
+  <rect x="40" y="200" width="200" height="54" rx="10" fill="#2A160B" stroke="#EA580C" stroke-width="1.5"/>
+  <text class="sans state" x="140" y="223">pending</text>
+  <text class="sans note" x="140" y="241">stored, not sent yet</text>
+  <rect x="340" y="200" width="200" height="54" rx="10" fill="#0F1F2E" stroke="#38BDF8" stroke-width="1.5"/>
+  <text class="sans state" x="440" y="223">inFlight</text>
+  <text class="sans note" x="440" y="241">the executor is running</text>
+  <rect x="640" y="200" width="200" height="54" rx="10" fill="#0F241E" stroke="#10B981" stroke-width="1.5"/>
+  <text class="sans state" x="740" y="223">completed</text>
+  <text class="sans note" x="740" y="241">removed (or retained)</text>
+  <rect x="340" y="372" width="200" height="54" rx="10" fill="#261D0F" stroke="#F59E0B" stroke-width="1.5"/>
+  <text class="sans state" x="440" y="395">failed</text>
+  <text class="sans note" x="440" y="413">waits: backoff or retryAfter</text>
+  <rect x="640" y="372" width="200" height="54" rx="10" fill="#2A1215" stroke="#EF4444" stroke-width="1.5"/>
+  <text class="sans state" x="740" y="395">deadLetter</text>
+  <text class="sans note" x="740" y="413">kept until you decide</text>
+  <path d="M80 108 V193" stroke="#FB923C" stroke-width="1.75" fill="none" marker-end="url(#o)"/>
+  <text class="mono" x="90" y="122" text-anchor="start" fill="#E4E4E7">enqueue()</text>
+  <path d="M240 227 H333" stroke="#FB923C" stroke-width="1.75" fill="none" marker-end="url(#o)"/>
+  <text class="mono" x="288" y="218" text-anchor="middle" fill="#E4E4E7">flush()</text>
+  <path d="M540 227 H633" stroke="#34D399" stroke-width="1.75" fill="none" marker-end="url(#g)"/>
+  <text class="mono" x="588" y="218" text-anchor="middle" fill="#E4E4E7">success</text>
+  <text class="mono" x="588" y="245" text-anchor="middle" fill="#A1A1AA">serverWins</text>
+  <path d="M385 200 C 350 130, 220 130, 180 193" stroke="#94A3B8" stroke-width="1.75" fill="none" marker-end="url(#s)" stroke-dasharray="5 4"/>
+  <text class="mono" x="282" y="132" text-anchor="middle" fill="#CBD5E1">app died: sent again on load</text>
+  <path d="M470 200 C 470 138, 545 138, 515 193" stroke="#94A3B8" stroke-width="1.75" fill="none" marker-end="url(#s)"/>
+  <text class="mono" x="545" y="156" text-anchor="start" fill="#CBD5E1">clientWins: send again now</text>
+  <path d="M400 254 V365" stroke="#FBBF24" stroke-width="1.75" fill="none" marker-end="url(#a)"/>
+  <text class="mono" x="390" y="305" text-anchor="end" fill="#FCD34D">retryable failure</text>
+  <text class="mono" x="390" y="321" text-anchor="end" fill="#FCD34D">or retry conflict</text>
+  <path d="M480 372 V261" stroke="#FBBF24" stroke-width="1.75" fill="none" marker-end="url(#a)"/>
+  <text class="mono" x="490" y="340" text-anchor="start" fill="#FCD34D">due, on the next flush()</text>
+  <path d="M540 244 C 640 270, 720 300, 735 365" stroke="#F87171" stroke-width="1.75" fill="none" marker-end="url(#r)"/>
+  <text class="mono" x="722" y="284" text-anchor="start" fill="#FCA5A5">permanent failure,</text>
+  <text class="mono" x="732" y="300" text-anchor="start" fill="#FCA5A5">no attempts left,</text>
+  <text class="mono" x="742" y="316" text-anchor="start" fill="#FCA5A5">manual conflict</text>
+  <path d="M740 426 V462 H140 V261" stroke="#F87171" stroke-width="1.75" fill="none" marker-end="url(#r)" stroke-dasharray="5 4"/>
+  <text class="mono" x="440" y="454" text-anchor="middle" fill="#FCA5A5">retryFailed()  ·  remove() deletes it instead</text>
+  <rect x="28" y="480" width="824" height="30" rx="8" fill="#1D1730" stroke="#352B54"/>
+  <text class="sans" x="440" y="499.5" text-anchor="middle" fill="#DDD6FE" font-size="12">Same orderingKey: a write that is pending, inFlight, failed or deadLetter holds back the later ones of its key.</text>
+</svg>

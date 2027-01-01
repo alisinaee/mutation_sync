@@ -33,8 +33,13 @@ List<MutationEntry> decodeEntries(String source) {
 }
 
 /// Persistence contract used by `MutationQueue` to survive restarts.
+///
+/// [load] must return the entries in the order [save] received them: that is the
+/// order they are sent in. The queue calls [save] and [clear] one at a time. A
+/// [save] must replace the whole list at once, so that a crash during it leaves
+/// the old list or the new one.
 abstract interface class MutationStorage {
-  /// Loads all persisted mutation entries in order.
+  /// Loads all persisted mutation entries, in the saved order.
   Future<List<MutationEntry>> load();
 
   /// Replaces the persisted snapshot with [entries].

@@ -3,8 +3,7 @@
 Object? deepCopyJsonValue(Object? value) {
   if (value is Map<Object?, Object?>) {
     return <String, dynamic>{
-      for (final entry in value.entries)
-        entry.key.toString(): deepCopyJsonValue(entry.value),
+      for (final entry in value.entries) entry.key.toString(): deepCopyJsonValue(entry.value),
     };
   }
   if (value is List<Object?>) {
@@ -20,6 +19,24 @@ Map<String, dynamic> deepCopyJsonMap(Map<String, dynamic> map) {
   return <String, dynamic>{
     for (final entry in map.entries) entry.key: deepCopyJsonValue(entry.value),
   };
+}
+
+/// Copies a JSON map into one that cannot be changed at any depth.
+Map<String, dynamic> freezeJsonMap(Map<String, dynamic> map) =>
+    Map<String, dynamic>.unmodifiable(<String, dynamic>{
+      for (final entry in map.entries) entry.key: _freeze(entry.value),
+    });
+
+Object? _freeze(Object? value) {
+  if (value is Map<Object?, Object?>) {
+    return freezeJsonMap(<String, dynamic>{
+      for (final entry in value.entries) entry.key.toString(): entry.value,
+    });
+  }
+  if (value is List<Object?>) {
+    return List<dynamic>.unmodifiable(value.map(_freeze));
+  }
+  return value;
 }
 
 /// Deep equality check for JSON-compatible values.
@@ -46,9 +63,7 @@ bool jsonValuesEqual(Object? a, Object? b) {
 /// Recursive hash code for JSON-compatible values.
 int jsonValueHash(Object? value) {
   if (value is Map<Object?, Object?>) {
-    final entries = value.entries
-        .map((e) => Object.hash(e.key, jsonValueHash(e.value)))
-        .toList()
+    final entries = value.entries.map((e) => Object.hash(e.key, jsonValueHash(e.value))).toList()
       ..sort();
     return Object.hashAll(entries);
   }

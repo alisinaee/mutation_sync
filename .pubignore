@@ -1,0 +1,16 @@
+# Replaces .gitignore for publishing, so its entries are repeated.
+.dart_tool/
+.packages
+build/
+coverage/
+/pubspec.lock
+/doc/api/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+# Only for the repository.
+/.github/
+/AGENTS.md
+/CONTRIBUTING.md
