@@ -28,7 +28,9 @@ jobs:
       - run: dart test -p chrome -c dart2wasm
       - run: dart run example/example.dart
       - name: Publish dry run
-        run: | git checkout -- . # Newer SDKs may edit analysis_options.yaml. dart pub publish --dry-run
+        run: |
+          git checkout -- . # Newer SDKs may edit analysis_options.yaml.
+          dart pub publish --dry-run
       - name: pub.dev score
         run: |
           dart pub global activate pana
