@@ -5,8 +5,7 @@ sealed class MutationResult {
   const MutationResult();
 
   /// The mutation succeeded remotely.
-  const factory MutationResult.success({Map<String, dynamic>? serverPayload}) =
-      MutationSuccess;
+  const factory MutationResult.success({Map<String, dynamic>? serverPayload}) = MutationSuccess;
 
   /// The mutation failed transiently and should be retried with backoff.
   const factory MutationResult.retryableFailure(
@@ -15,8 +14,7 @@ sealed class MutationResult {
   }) = MutationRetryableFailure;
 
   /// The mutation failed permanently and must move to `deadLetter`.
-  const factory MutationResult.permanentFailure(Object error) =
-      MutationPermanentFailure;
+  const factory MutationResult.permanentFailure(Object error) = MutationPermanentFailure;
 
   /// The mutation conflicted with remote state and requires resolution.
   const factory MutationResult.conflict(

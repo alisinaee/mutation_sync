@@ -12,22 +12,27 @@ final class MutationEntry {
     required this.type,
     Map<String, dynamic> payload = const <String, dynamic>{},
     this.idempotencyKey,
+    this.orderingKey,
     this.priority = MutationPriority.normal,
     this.status = MutationStatus.pending,
     this.attemptCount = 0,
     this.maxAttempts = 5,
     required DateTime createdAt,
     DateTime? nextAttemptAt,
+    DateTime? lastAttemptAt,
     this.lastError,
   })  : assert(id.isNotEmpty, 'id must not be empty'),
         assert(type.isNotEmpty, 'type must not be empty'),
         assert(attemptCount >= 0, 'attemptCount must be >= 0'),
         assert(maxAttempts >= 1, 'maxAttempts must be >= 1'),
-        payload = Map<String, dynamic>.unmodifiable(deepCopyJsonMap(payload)),
+        payload = freezeJsonMap(payload),
         createdAt = createdAt.toUtc(),
-        nextAttemptAt = nextAttemptAt?.toUtc();
+        nextAttemptAt = nextAttemptAt?.toUtc(),
+        lastAttemptAt = lastAttemptAt?.toUtc();
 
-  /// Deserializes a [MutationEntry] from a JSON map produced by [toJson].
+  /// Reads a [MutationEntry] from a JSON map produced by [toJson].
+  ///
+  /// Throws a [FormatException] for a missing or bad field.
   factory MutationEntry.fromJson(Map<String, dynamic> json) {
     final Object? rawPayload = json['payload'];
     if (rawPayload is! Map<Object?, Object?>?) {
@@ -37,8 +42,7 @@ final class MutationEntry {
     final payloadMap = rawPayload == null
         ? const <String, dynamic>{}
         : <String, dynamic>{
-            for (final entry in rawPayload.entries)
-              entry.key.toString(): entry.value,
+            for (final entry in rawPayload.entries) entry.key.toString(): entry.value,
           };
 
     final statusName = _readRequiredString(json, 'status');
@@ -65,19 +69,46 @@ final class MutationEntry {
       );
     }
 
+    final Object? orderingRaw = json['orderingKey'];
+    if (orderingRaw is! String?) {
+      throw const FormatException(
+        'MutationEntry.orderingKey must be a string or null.',
+      );
+    }
+
+    final Object? lastAttemptRaw = json['lastAttemptAt'];
+    if (lastAttemptRaw is! String?) {
+      throw const FormatException(
+        'MutationEntry.lastAttemptAt must be an ISO-8601 string or null.',
+      );
+    }
+
+    final id = _readRequiredString(json, 'id');
+    final type = _readRequiredString(json, 'type');
+    final attemptCount = _readRequiredInt(json, 'attemptCount');
+    final maxAttempts = _readRequiredInt(json, 'maxAttempts');
+    if (id.isEmpty || type.isEmpty || attemptCount < 0 || maxAttempts < 1) {
+      throw const FormatException('MutationEntry has an empty id or type, or a bad count.');
+    }
+    final priority = MutationPriority.values.asNameMap()[priorityName];
+    final status = MutationStatus.values.asNameMap()[statusName];
+    if (priority == null || status == null) {
+      throw FormatException('Unknown priority "$priorityName" or status "$statusName".');
+    }
+
     return MutationEntry(
-      id: _readRequiredString(json, 'id'),
-      type: _readRequiredString(json, 'type'),
+      id: id,
+      type: type,
       payload: payloadMap,
       idempotencyKey: idempotencyRaw,
-      priority: MutationPriority.values.byName(priorityName),
-      status: MutationStatus.values.byName(statusName),
-      attemptCount: _readRequiredInt(json, 'attemptCount'),
-      maxAttempts: _readRequiredInt(json, 'maxAttempts'),
+      orderingKey: orderingRaw,
+      priority: priority,
+      status: status,
+      attemptCount: attemptCount,
+      maxAttempts: maxAttempts,
       createdAt: DateTime.parse(_readRequiredString(json, 'createdAt')).toUtc(),
-      nextAttemptAt: nextAttemptRaw == null
-          ? null
-          : DateTime.parse(nextAttemptRaw).toUtc(),
+      nextAttemptAt: nextAttemptRaw == null ? null : DateTime.parse(nextAttemptRaw).toUtc(),
+      lastAttemptAt: lastAttemptRaw == null ? null : DateTime.parse(lastAttemptRaw).toUtc(),
       lastError: lastErrorRaw,
     );
   }
@@ -88,11 +119,15 @@ final class MutationEntry {
   /// Application-defined operation name (for example `todo.create`).
   final String type;
 
-  /// Unmodifiable JSON-compatible payload for the operation.
+  /// JSON-compatible payload for the operation. Read only, also when nested.
   final Map<String, dynamic> payload;
 
-  /// Optional key used to prevent duplicate enqueueing of the same intent.
+  /// Optional key that stops the same write from being queued twice. Send it to
+  /// your server so it can ignore a repeat.
   final String? idempotencyKey;
+
+  /// Entries with the same key run one after another, in the order added.
+  final String? orderingKey;
 
   /// Dispatch priority relative to other queued mutations.
   final MutationPriority priority;
@@ -112,19 +147,24 @@ final class MutationEntry {
   /// Earliest UTC timestamp at which the entry is eligible for retry.
   final DateTime? nextAttemptAt;
 
+  /// UTC time at which the last attempt started.
+  final DateTime? lastAttemptAt;
+
   /// String representation of the most recent failure or conflict error.
   final String? lastError;
 
   /// Returns a copy of this entry with the specified fields updated.
   ///
-  /// Use [clearIdempotencyKey], [clearNextAttemptAt], or [clearLastError] to
-  /// reset the corresponding nullable field to `null`.
+  /// Use [clearIdempotencyKey], [clearOrderingKey], [clearNextAttemptAt], or
+  /// [clearLastError] to reset the corresponding nullable field to `null`.
   MutationEntry copyWith({
     String? id,
     String? type,
     Map<String, dynamic>? payload,
     String? idempotencyKey,
     bool clearIdempotencyKey = false,
+    String? orderingKey,
+    bool clearOrderingKey = false,
     MutationPriority? priority,
     MutationStatus? status,
     int? attemptCount,
@@ -132,6 +172,7 @@ final class MutationEntry {
     DateTime? createdAt,
     DateTime? nextAttemptAt,
     bool clearNextAttemptAt = false,
+    DateTime? lastAttemptAt,
     String? lastError,
     bool clearLastError = false,
   }) {
@@ -139,15 +180,15 @@ final class MutationEntry {
       id: id ?? this.id,
       type: type ?? this.type,
       payload: payload ?? this.payload,
-      idempotencyKey:
-          clearIdempotencyKey ? null : (idempotencyKey ?? this.idempotencyKey),
+      idempotencyKey: clearIdempotencyKey ? null : (idempotencyKey ?? this.idempotencyKey),
+      orderingKey: clearOrderingKey ? null : (orderingKey ?? this.orderingKey),
       priority: priority ?? this.priority,
       status: status ?? this.status,
       attemptCount: attemptCount ?? this.attemptCount,
       maxAttempts: maxAttempts ?? this.maxAttempts,
       createdAt: createdAt ?? this.createdAt,
-      nextAttemptAt:
-          clearNextAttemptAt ? null : (nextAttemptAt ?? this.nextAttemptAt),
+      nextAttemptAt: clearNextAttemptAt ? null : (nextAttemptAt ?? this.nextAttemptAt),
+      lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       lastError: clearLastError ? null : (lastError ?? this.lastError),
     );
   }
@@ -159,12 +200,14 @@ final class MutationEntry {
       'type': type,
       'payload': deepCopyJsonMap(payload),
       'idempotencyKey': idempotencyKey,
+      'orderingKey': orderingKey,
       'priority': priority.name,
       'status': status.name,
       'attemptCount': attemptCount,
       'maxAttempts': maxAttempts,
       'createdAt': createdAt.toUtc().toIso8601String(),
       'nextAttemptAt': nextAttemptAt?.toUtc().toIso8601String(),
+      'lastAttemptAt': lastAttemptAt?.toUtc().toIso8601String(),
       'lastError': lastError,
     };
   }
@@ -177,12 +220,14 @@ final class MutationEntry {
         other.type == type &&
         jsonValuesEqual(other.payload, payload) &&
         other.idempotencyKey == idempotencyKey &&
+        other.orderingKey == orderingKey &&
         other.priority == priority &&
         other.status == status &&
         other.attemptCount == attemptCount &&
         other.maxAttempts == maxAttempts &&
         other.createdAt == createdAt &&
         other.nextAttemptAt == nextAttemptAt &&
+        other.lastAttemptAt == lastAttemptAt &&
         other.lastError == lastError;
   }
 
@@ -192,18 +237,19 @@ final class MutationEntry {
         type,
         jsonValueHash(payload),
         idempotencyKey,
+        orderingKey,
         priority,
         status,
         attemptCount,
         maxAttempts,
         createdAt,
         nextAttemptAt,
+        lastAttemptAt,
         lastError,
       );
 
   @override
-  String toString() =>
-      'MutationEntry(id: $id, type: $type, status: ${status.name}, '
+  String toString() => 'MutationEntry(id: $id, type: $type, status: ${status.name}, '
       'priority: ${priority.name}, attemptCount: $attemptCount/$maxAttempts)';
 
   static String _readRequiredString(Map<String, dynamic> json, String key) {

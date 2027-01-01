@@ -121,8 +121,7 @@ void main() {
       expect(() => decodeEntries('[1, 2, 3]'), throwsFormatException);
     });
 
-    test('InMemoryMutationStorage saves, loads, and clears JSON snapshots',
-        () async {
+    test('InMemoryMutationStorage saves, loads, and clears JSON snapshots', () async {
       final storage = InMemoryMutationStorage();
       expect(await storage.load(), isEmpty);
 

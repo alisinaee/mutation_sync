@@ -1,5 +1,6 @@
 import 'enums.dart';
 import 'mutation_entry.dart';
+import 'mutation_queue.dart';
 
 /// Base class for all events emitted on `MutationQueue.events`.
 sealed class MutationEvent {
@@ -9,7 +10,7 @@ sealed class MutationEvent {
   final DateTime timestamp;
 }
 
-/// Emitted when `enqueue` completes for a new or deduplicated entry.
+/// Emitted when a new entry is saved, or when `enqueue` found an existing one.
 final class MutationEnqueuedEvent extends MutationEvent {
   /// Creates a [MutationEnqueuedEvent].
   const MutationEnqueuedEvent({
@@ -85,7 +86,7 @@ final class MutationFailedEvent extends MutationEvent {
   /// Scheduled UTC timestamp for the next attempt, if retrying.
   final DateTime? nextAttemptAt;
 
-  /// Whether the queue will retry this entry automatically.
+  /// Always `true`: a later [MutationQueue.flush] sends it again.
   final bool willRetry;
 }
 
@@ -179,4 +180,25 @@ final class MutationClearedEvent extends MutationEvent {
 
   /// Number of entries removed by the clear operation.
   final int clearedCount;
+}
+
+/// Emitted when `onOptimisticApply`, `onRollback` or `onConflict` throws. The
+/// queue goes on; a failed `onConflict` counts as `manual`.
+final class MutationCallbackErrorEvent extends MutationEvent {
+  /// Creates a [MutationCallbackErrorEvent].
+  const MutationCallbackErrorEvent({
+    required this.entry,
+    required this.error,
+    required this.stackTrace,
+    required super.timestamp,
+  });
+
+  /// Entry the callback was called for.
+  final MutationEntry entry;
+
+  /// What the callback threw.
+  final Object error;
+
+  /// Where it was thrown.
+  final StackTrace stackTrace;
 }
